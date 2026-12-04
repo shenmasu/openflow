@@ -1,0 +1,8 @@
+# OpenFlow（开流）本地私有模型配置（请勿提交到公开仓库）
+models.local.md
+.local/
+*.bak
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

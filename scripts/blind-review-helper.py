@@ -98,14 +98,22 @@ def run_git_diff(max_chars: int = 4500) -> str:
         return f"(无法读取 git diff: {exc})"
 
 
-def pack_review(stage: str, summary: str, checks: str, files: list[str], use_git_diff: bool, output: str) -> int:
+def pack_review(stage: str, scope: str, summary: str, checks: str, files: list[str], use_git_diff: bool, output: str) -> int:
     stage_title = "开审（方案盲审）" if stage == "plan" else "开验（全绿后整批盲验）"
+    scope_note = (
+        "0. 场景定性（单机工具/创作管线）：**不防本机用户自篡改、不要求签名/加密/并发锁**；只查主流程跑不通、0/null 丢数据、真实报错与视觉硬伤，**严禁要求新增重型防御代码**。\n"
+        if scope == "local"
+        else
+        "0. 场景定性（公网/登录支付/存量迁移）：请开启严格防绕过、越权与存量数据口径审计。\n"
+    )
     prompt_body = (
+        scope_note +
         "你现在担任【独立跨家族只读评审】，请严格遵守以下纪律：\n"
         "1. 绝不和稀泥，只找真实遗漏、边界 Bug、协议/安全漏洞、视觉可用性硬伤或假数据。\n"
         "2. 区分【阻断问题（必须附文件路径/行号或复现步骤）】与【建议（风格偏好/命名优化）】；若只有建议、无阻断，必须明确给出 PASS。\n"
         if stage == "verify"
         else
+        scope_note +
         "你现在担任【独立跨家族方案盲审】，请严格遵守以下纪律：\n"
         "1. 不改写业务代码，只从需求覆盖、边界条件（0/null/空值/状态码/存量数据）与改动越界风险审查。\n"
         "2. 汇报严格只输出三段：【双方一致】、【补充/采纳建议】、【需用户拍板的分歧】。\n"
@@ -154,6 +162,7 @@ def main() -> int:
 
     p = sub.add_parser("pack", help="生成标准化跨家族送审包")
     p.add_argument("--stage", choices=["plan", "verify"], default="verify", help="plan=开审, verify=开验")
+    p.add_argument("--scope", choices=["local", "public"], default="local", help="local=单机个人工具/创作管线（禁过度防御）, public=公网/登录支付")
     p.add_argument("--summary", default="", help="需求与改动摘要")
     p.add_argument("--checks", default="", help="机械检查通过摘要")
     p.add_argument("--files", nargs="*", default=[], help="相关文件或压缩截图路径")
@@ -163,7 +172,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.cmd == "compress":
         return compress_images(args.inputs, args.out_dir, args.max_edge, args.grid)
-    return pack_review(args.stage, args.summary, args.checks, args.files, args.git_diff, args.output)
+    return pack_review(args.stage, args.scope, args.summary, args.checks, args.files, args.git_diff, args.output)
 
 
 if __name__ == "__main__":

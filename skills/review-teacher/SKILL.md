@@ -6,7 +6,7 @@ description: >-
 
 # 评审老师（`review-teacher` · 苛刻魔鬼评审）
 
-> 适用场景：**前期规划、需求定义、产品/玩法策划、剧本创意、视觉审美、PPT 与短片审片**等高主观、高价值环节——当你觉得现有方案太水、太套路，需要**换个脑子、拉高标准、狠狠打磨**时启用。
+> **版本：v1.1.0** · 适用场景：**前期规划、需求定义、产品/玩法策划、剧本创意、视觉审美、PPT 与短片审片**等高主观、高价值环节——当你觉得现有方案太水、太套路，需要**换个脑子、拉高标准、狠狠打磨**时启用。
 > 日常写代码、改接口与开发验收走 **「开流 / `openflow`」**，不用本技能。
 
 ---
@@ -42,7 +42,7 @@ description: >-
 
 ## 二、模型匹配、跨宿主适配与分级确认
 
-- **优先跨家族**：尽量不让同家族模型既出方案又自审；在 T3 Code 走 `delegate_task`，在 WorkBuddy / Claude Code / Codex CLI 按 `openflow/adapters/` 走同宿主跨家族或轻桥接/脱敏送审包模式。
+- **优先跨家族**：尽量不让同家族模型既出方案又自审；在 T3 Code 走 `delegate_task`，在 WorkBuddy / Claude Code / Codex CLI 按兄弟技能目录 `../openflow/adapters/`（安装后即 `~/.agents/skills/openflow/adapters/`）走同宿主跨家族或轻桥接/脱敏送审包模式。
 - **防卡死与路径核实**：T3 Code 调 `delegate_task` 时省略 `runtimeMode`（严禁传 `approval-required`），只读靠 `role: "review"` 约束；喂料路径必须先核实真实存在。
 - **推理强度**：`DeepSeek` / `Codex` 系默认 `xhigh`，其他模型默认 `high`，不擅自给限量模型拉最高档。
 - **分级确认**：涉及调用 **`Claude Opus` 等顶配 / 额外高价模型**且本轮未获口头授权时，先给 3 行极简推荐卡等用户拍板；若本机另有约定（如明确点名 `Sonnet` 免确认、`Opus` 必确认）或使用已有额度模型时，报一行配置后直接开审。

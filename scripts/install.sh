@@ -23,14 +23,16 @@ for name in openflow review-teacher; do
   [ -d "$src" ] || continue
 
   saved_local=""
+  has_local=0
   if [ -f "$dst/models.local.md" ]; then
     saved_local="$(cat "$dst/models.local.md")"
+    has_local=1
   fi
 
   mkdir -p "$dst"
   cp -R "$src/"* "$dst/"
 
-  if [ -n "$saved_local" ]; then
+  if [ "$has_local" -eq 1 ]; then
     printf "%s" "$saved_local" > "$dst/models.local.md"
     echo "[保留] 已保留私有配置: $dst/models.local.md"
   fi
@@ -73,3 +75,4 @@ link_host "DSH"         "$HOME/.dsh"
 
 echo ""
 echo "安装完成！现在可以在 T3 Code / WorkBuddy / Claude Code / Codex CLI 中直接说「走开流」或「开审」开始使用。"
+echo "验货（任意目录可运行）：python \"$HOME/.agents/skills/openflow/scripts/blind-review-helper.py\" pack --help"

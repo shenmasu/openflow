@@ -2,6 +2,8 @@
   <img src="docs/images/openflow-hero.png" alt="开流 OpenFlow — 该省省、该花花，好钢用在刀刃上" width="100%" />
 </p>
 
+<p align="center"><strong>当前版本：v1.1.0</strong></p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Skill-开流%20OpenFlow-2f5bea?style=flat-square" alt="开流 OpenFlow" />
@@ -169,6 +171,30 @@ git clone https://github.com/shenmasu/openflow.git && cd openflow
   bash ./scripts/install.sh
   ```
 随时检查多端是不是一致：`python scripts/sync-check.py`（有缺失加 `--fix` 自动补齐）；送审多张界面截图防 `413` 爆包：`python scripts/blind-review-helper.py compress --inputs 图1.png 图2.png --grid 对照图.jpg`。
+
+### 依赖与私有配置
+
+- **依赖**：Python **3.10+**；`compress` 压缩/拼图子命令另需 **Pillow**（`pip install pillow`）。`pack` 子命令只用标准库。
+- **`models.local.md` 放哪**：放到安装后的 Skill 目录，即 `~/.agents/skills/openflow/models.local.md`（Windows：`%USERPROFILE%\.agents\skills\openflow\models.local.md`）。它不入 Git，重跑安装脚本会自动保留，不会被覆盖。
+- **安装后验货（任意目录可运行）**：
+  ```bash
+  python "$HOME/.agents/skills/openflow/scripts/blind-review-helper.py" pack --help
+  ```
+  Windows PowerShell 把路径换成 `$HOME\.agents\skills\openflow\scripts\blind-review-helper.py`。
+
+### 从旧版本升级到 v1.1.0（基于 Git tag）
+
+```bash
+cd openflow
+git fetch --tags --force
+git checkout v1.1.0        # 或 git pull --ff-only 后核对 tag
+bash ./scripts/install.sh  # Windows: powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
+python scripts/sync-check.py
+```
+
+- 安装脚本会**自动保留**已有的 `~/.agents/skills/openflow/models.local.md`，升级不需要手动备份。
+- 升级后**新开一个会话**，确认技能头部的版本标识为 **v1.1.0**（`openflow` 与 `review-teacher` 两份 `SKILL.md` 都有），再开始干活。
+- 若 `sync-check.py` 报「真身缺少关键文件」，说明装的是旧目录，重跑安装脚本即可补齐 `scripts/` 与 `examples/`。
 
 ---
 

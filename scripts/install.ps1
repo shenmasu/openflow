@@ -47,7 +47,7 @@ foreach ($name in $SkillNames) {
     Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force
 
     if ($null -ne $savedLocalCfg) {
-        Set-Content -Path $localCfg -Value $savedLocalCfg -Encoding UTF8
+        Set-Content -Path $localCfg -Value $savedLocalCfg -Encoding UTF8 -NoNewline
         Write-Host "已保留原有私有配置: $localCfg" -ForegroundColor Cyan
     }
 
@@ -97,3 +97,5 @@ foreach ($entry in $HostTargets.GetEnumerator()) {
 }
 
 Write-Host "`n安装完成！现在可以在 T3 Code / WorkBuddy / Claude Code / Codex CLI 中直接说「走开流」或「开审」开始使用。" -ForegroundColor Cyan
+$helper = Join-Path $AgentsSkills "openflow\scripts\blind-review-helper.py"
+Write-Host "验货（任意目录可运行）：python `"$helper`" pack --help" -ForegroundColor Yellow

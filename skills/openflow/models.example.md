@@ -38,3 +38,31 @@
 
 - `host_adapter`: `auto`（可选：`t3-code` / `workbuddy` / `claude-code` / `codex-cli` / `generic`）
 - `workbuddy_review_mode`: `auto`（可选：`subagent` 内置分身或切模 / `cli-bridge` 调本机轻脚本 / `prompt-packet` 生成脱敏送审包手工贴窗）
+
+---
+
+## 怎么填真实调度参数（照抄格式，别猜）
+
+`models.local.md` 里每个档位至少写清三件事：**从哪个通道来（`providerInstanceId`）**、**具体模型名（`model`）**、**额外开关（`options`）**。这三项都要从宿主真实返回里抄，不许凭印象编。
+
+### 1. T3 Code（最可靠：先探测再抄）
+1. 在新线程里对 Agent 说：「调一次 `orchestrator_capabilities`，把可用供应商与模型原样列出来。」
+2. 从返回结果里找到目标通道的 `providerInstanceId`（通道实例 ID，不是显示名）与 `model`（模型 ID，不是营销名）。
+3. 把真实值填进下表；`options` 只填该通道明确支持的键（如 `reasoning_effort` / `thinking`），不确定就留空 `{}`，不要自造键名。
+
+## T3 Code 通道映射（示例，值必须替换为你本机真实返回）
+| 档位 | providerInstanceId | model | options |
+|---|---|---|---|
+| T1 | `<通道实例 ID>` | `<模型 ID>` | `{"reasoning_effort": "high"}` |
+| T2 | `<视觉通道 ID>` | `<视觉模型 ID>` | `{}` |
+| T3 | `<强推理通道 ID>` | `<强推理模型 ID>` | `{"reasoning_effort": "xhigh"}` |
+| T4 | `<便宜通道 ID>` | `<便宜模型 ID>` | `{}` |
+
+### 2. WorkBuddy / Claude Code / Codex CLI（没有实例 ID 时）
+- 这几个宿主通常只暴露「模型名」或「CLI 命令」，没有 `providerInstanceId`。此时在对应档位写 `providerInstanceId: local`（表示走本机登录态/CLI），`model` 写**实际可调用名**，`options` 写 CLI 支持的参数（如 `--sandbox read-only`）。
+- 必须实测一次调用成功再写入；只看到列表里有、没真跑通过的，标注 `未验证`，不要当已配置。
+
+### 3. 只有单一家族时：显式标「待验」，不许假装跨家族
+- 如果本机只连了一个模型家族（例如只有 Codex/GPT，没有 Gemini/Claude/GLM），**开审/开验一律在结论里写 `待验（无跨家族渠道）`**，并说明「已用同家族只读复查，不构成跨家族盲验」。
+- 在 `models.local.md` 顶部显式记一行，例如：`cross_family_status: 待验（本机仅 <家族名>，未配置异家通道）`。等真的接上异家通道、实测成功后再改成 `已配置`，并补上该通道的真实参数。
+- 单家族环境下不要用「换个标题的同家族子代理」冒充跨家族评审；这属于造假，不是兜底。

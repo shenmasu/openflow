@@ -12,6 +12,7 @@ WorkBuddy 原生支持标准的 `SKILL.md` 目录发现（默认位于 `~/.workb
 
 ### Mode W1 · 同宿主内置多模型 / 子任务分身（零外部依赖，最省事）
 - **适用条件**：你的 WorkBuddy 已配置多个模型渠道（例如同时挂了 DeepSeek、GLM、Gemini 或 GPT 等），且当前版本支持子任务/切换模型。
+- **必须先核实（不能假设）**：发起「开审 / 开验」前，实测该子任务是否真能**独立切换模型家族**（而不是只继承父会话模型）；能切换时，要求子任务回报**实际执行的模型名与渠道**，并与目标核对。若只能继承同一模型，W1 只能用于并行施工，**不得冒充跨家族评审**，改用 W2 或 W3。
 - **怎么跑**：
   1. **日常施工切便宜主力**：在 WorkBuddy 中平时把默认对话模型切到 **T4（如 DeepSeek / GLM）**，只有需要 0→1 定调、复杂前端原型或架构救火时再临时切到高配 **T1**。
   2. **双向换挡靠人机配合**：一旦 T1 定完四样底子，Agent 会主动提醒你：“底子已齐，请把右上角模型切到 T4 开干”；遇到大改或连返 2 轮不对味，Agent 会停手提醒切回 T1。
@@ -20,27 +21,49 @@ WorkBuddy 原生支持标准的 `SKILL.md` 目录发现（默认位于 `~/.workb
 ### Mode W2 · 本机轻量 CLI 一次性盲审桥（真·跨家族，零常驻进程）
 - **适用条件**：本机装有任意另一个家族的命令行工具（例如 `codex exec`、`claude -p`、`gemini` CLI，或任何配置了环境变量的轻量评审脚本）。
 - **核心思路**：吸取我们之前重型派活翻车的教训——**绝不在 WorkBuddy 外面再养一套常驻守护进程或值班室**！仅在需要「开审」或「开验」的那一刻，由 WorkBuddy 调一次一次性只读 CLI 命令，拿完 3 段式报告立刻退出，平时 **0 消耗、0 进程**。
-- **典型调用方式**（先用配套脚本打包喂料，再一次性只读调用）：
+- **典型调用方式**（先用配套脚本打包喂料，再一次性只读调用；脚本路径按安装后的 Skill 目录）：
   ```bash
-  # 第 1 步：用配套脚本把 Diff、压缩截图和简报打成标准化送审包（防 413 爆包、自动去冗余）
-  python scripts/blind-review-helper.py pack --mode verify --images shots/ --output .openflow-review.md
+  # 第 1 步：打包 Diff 与文件清单（≤ 3000 字符，自动脱敏）
+  python "$HOME/.agents/skills/openflow/scripts/blind-review-helper.py" \
+    pack --stage verify --scope local --files src/a.ts src/b.css \
+    --git-diff --output .openflow-review.md
 
-  # 第 2 步：一次性只读调用另一家族 CLI（示例，按你本机已装 CLI 选用其一）
-  # 示例 A（Codex CLI 只读评审）：
-  codex exec --sandbox read-only "请严格按以下开流盲验规范逐项审查，仅输出【阻断问题】与【建议】：" < .openflow-review.md
-
-  # 示例 B（Gemini CLI 只读评审）：
-  gemini -p "$(cat .openflow-review.md)"
+  # 视觉场景：先把截图压到长边 ≤ 1280 并拼图（超过 4 张自动分批 grid-1/grid-2）
+  python "$HOME/.agents/skills/openflow/scripts/blind-review-helper.py" \
+    compress --inputs shots/*.png --grid shots/grid.jpg
   ```
+
+  **Windows PowerShell 5.1**（不支持 `<` 重定向、不自动展开通配符，且管道默认 ASCII 会乱码中文，须按下面写法）：
+  ```powershell
+  python "$HOME\.agents\skills\openflow\scripts\blind-review-helper.py" pack --stage verify --scope local --files src/a.ts --git-diff --output .openflow-review.md
+  $shots = Get-ChildItem shots\*.png | ForEach-Object FullName
+  python "$HOME\.agents\skills\openflow\scripts\blind-review-helper.py" compress --inputs $shots --grid shots\grid.jpg
+
+  $OutputEncoding = [Text.Encoding]::UTF8
+  Get-Content -Raw -Encoding UTF8 .openflow-review.md | codex exec --sandbox read-only -
+  # 视觉场景附带压缩图（超过 4 张时会分批生成 shots\grid-1.jpg 等）
+  Get-Content -Raw -Encoding UTF8 .openflow-review.md | codex exec --sandbox read-only --image shots\grid.jpg -
+  ```
+
+  **macOS / Linux Bash**：
+  ```bash
+  python "$HOME/.agents/skills/openflow/scripts/blind-review-helper.py" pack --stage verify --scope local --files src/a.ts --git-diff --output .openflow-review.md
+  codex exec --sandbox read-only - < .openflow-review.md
+  # 视觉场景附带压缩图
+  codex exec --sandbox read-only --image shots/grid.jpg - < .openflow-review.md
+  ```
+
+  视觉场景的送审包要**附带压缩图**（`shots/grid.jpg` 或分批的 `grid-1.jpg` / `grid-2.jpg`），不能只发文字。
 - **安全与边界**：CLI 密钥走你本机原有的工具登录态或环境变量，**本仓库脚本绝不触碰、不存储、不打印任何密钥**。
 
 ### Mode W3 · 脱敏送审包手工贴窗兜底（零工具门槛，100% 通用）
 - **适用条件**：你的 WorkBuddy 只连了单一模型，本机也没有装其他 CLI 工具。
 - **怎么跑**：
   1. 你对 WorkBuddy 说「开审」或「开验」；
-  2. Agent 不会自审放水，而是调用 `scripts/blind-review-helper.py`（或按模板）在当前目录/聊天中生成一份 **≤ 3000 字的「跨家族脱敏送审包」**（如果改了界面，脚本会自动帮你把多张截屏压缩拼成 1 张清晰对照图）；
-  3. 你把这段文字（和压缩图）随手复制进浏览器/桌面端另一个模型的**干净新窗口**（如 Gemini / GPT / Claude 网页版）；
-  4. 把对方的评审结果贴回 WorkBuddy，Agent 立刻据此修完实证阻断问题、复跑测试全绿，然后交出「5 分钟人工验货清单」。
+  2. Agent 不会自审放水，而是调用 Skill 目录内的 `scripts/blind-review-helper.py`（或按 `examples/review-packet-example.md` 模板）生成一份 **≤ 3000 字符的「跨家族脱敏送审包」**（如果改了界面，脚本会把多张截屏压缩并按每批最多 4 张拼成 `grid-1.jpg` / `grid-2.jpg`）；
+  3. **新开异家模型窗口**（如 Gemini / GPT / Claude 网页版，必须是不同家族的新会话）→ **贴入脱敏包正文 + 上传压缩图** → 等对方回裁决（`PASS` 或阻断清单）；
+  4. **把裁决原样贴回 WorkBuddy**，Agent 据此修完实证阻断问题、复跑测试全绿；若第 2 轮仍有阻断，停止自动复验并交用户裁决，然后交出「5 分钟人工验货清单」。
+  5. 模板见 Skill 内的 `examples/review-packet-example.md`（安装后为 `~/.agents/skills/openflow/examples/review-packet-example.md`）。
 
 ---
 
